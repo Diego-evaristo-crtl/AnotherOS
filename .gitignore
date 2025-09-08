@@ -1,0 +1,6 @@
+tags
+build
+*.o
+*.so
+*.bin
+*.out
