@@ -1,8 +1,8 @@
 # Cross compiler configuration, change this if needed. TARGET should stay the same
-TARGET=elf-i386
+TARGET=i686-elf
 CROSS_PATH=~/opt/cross/bin
 CC = $(CROSS_PATH)/$(TARGET)-gcc
-AS = $(CROSS_PATH)/$(TAGRET)-as
+AS = $(CROSS_PATH)/$(TARGET)-as
 
 # Directory with source files and header files
 SRC = src
@@ -16,7 +16,7 @@ LD_SCRIPT = $(SRC)/misc/linker.ld
 
 # Flags to be used when compiling C and assembly code
 ASFLAGS = -warn
-CFLAGS = -std=gnu99 -pedantic -Wall -Werror -Wextra -Wconverion -ffreestanding \
+CFLAGS = -std=gnu99 -pedantic -Wall -Werror -Wextra -Wconversion -ffreestanding \
 	-O2 -I$(INCLUDE)
 
 # Creates the actual kernel
@@ -25,7 +25,7 @@ kernel.bin : $(OBJS)
 
 # boot.o Is the file that creates the stack, sets multiboot, etc
 boot.o : $(SRC)/kernel/boot.s
-	$(AS) $(ASFLAGS) -c $(SRC)/kernel/boot.s -o boot.o
+	$(AS) $(ASFLAGS) $(SRC)/kernel/boot.s -o boot.o
 
 # Builds the kernel, this file contains kmain(), which is called by boot.o
 kernel.o : $(SRC)/kernel/kernel.c boot.o
@@ -40,4 +40,4 @@ iso : kernel.bin
 clean :
 	-@rm $(OBJS)	2>/dev/null	|| true
 	-@rm kernel.bin	2>/dev/null	|| true
-	-@rm kernel.iso	2>/dev/null	|| true
+	-@rm -rf iso	2>/dev/null	|| true

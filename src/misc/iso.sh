@@ -13,8 +13,8 @@ else
 fi
 
 # Building the iso file (might be better to before for this)
-if [ -e kernel.iso ]; then
-	rm -rf kernel.iso
+if [ -e iso ]; then
+	rm -rf iso
 fi
 
 # Building grub config file
@@ -25,4 +25,4 @@ echo '}'				>>./iso/boot/grub/grub.cfg
 
 # Copying the kernel and making it an .iso
 cp kernel.bin ./iso/boot
-grub-mkrescue -o kernel.bin kernel.iso
+grub-mkrescue -o kernel.bin iso

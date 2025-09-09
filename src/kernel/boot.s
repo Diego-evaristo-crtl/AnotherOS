@@ -1,9 +1,9 @@
 /* Multiboot header values */
 .set ALIGN,	1 << 0
 .set MEMINFO,	1 << 1
-.set FLAGS	ALIGN | MEMINFO
-.set MAGIC	0x1BADB002
-.set CHECKSUM	-(MAGIC + FLAGS)
+.set FLAGS,	ALIGN | MEMINFO
+.set MAGIC,	0x1BADB002
+.set CHECKSUM,	-(MAGIC + FLAGS)
 
 /* Definining multiboot header */
 .section .multiboot
