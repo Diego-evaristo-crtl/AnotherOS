@@ -38,18 +38,29 @@ static void tty_scroll(void)
 
 void tty_putchar(char ch)
 {
-	if (ch == '\n') {
-		tty_x = 0;
-		if (++tty_y >= TTY_MAXY)
-			tty_scroll();
-		return;
-	}
 
-	tty_buff[tty_y * TTY_MAXX + tty_x] = tty_entry(ch, _tty_color);
-	if (++tty_x >= TTY_MAXX) {
-		tty_x = 0;
-		if (++tty_y >= TTY_MAXY)
-			tty_scroll();
+	switch (ch) {
+		case '\n':
+			tty_x = 0;
+			if (++tty_y >= TTY_MAXY)
+				tty_scroll();
+			break;
+		case '\t':
+			if (tty_x + 8 >= TTY_MAXX && ++tty_y >= TTY_MAXY)
+				tty_scroll();
+			if (tty_x + 8 >= TTY_MAXX)
+				tty_x = 8 - (TTY_MAXX - tty_x);
+			else
+				tty_x += 8;
+			break;
+		default:
+			tty_buff[tty_y * TTY_MAXX + tty_x] = tty_entry(ch,
+								_tty_color);
+			if (++tty_x >= TTY_MAXX) {
+				tty_x = 0;
+				if (++tty_y >= TTY_MAXY)
+					tty_scroll();
+			}
 	}
 }
 
