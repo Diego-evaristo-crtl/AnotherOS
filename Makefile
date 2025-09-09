@@ -9,7 +9,7 @@ SRC = src
 INCLUDE = include
 
 # Object files
-OBJS = boot.o kernel.o
+OBJS = boot.o tty.o kernel.o
 
 # Script used to do final linking
 LD_SCRIPT = $(SRC)/misc/linker.ld
@@ -20,15 +20,19 @@ CFLAGS = -std=gnu99 -pedantic -Wall -Werror -Wextra -Wconversion -ffreestanding 
 	-O2 -I$(INCLUDE)
 
 # Creates the actual kernel
-kernel.bin : $(OBJS)
+kernel.bin : $(OBJS) $(LD_SCRIPT)
 	$(CC) $(CFLAGS) -nostdlib -T$(LD_SCRIPT) $(OBJS) -o kernel.bin
 
 # boot.o Is the file that creates the stack, sets multiboot, etc
 boot.o : $(SRC)/kernel/boot.s
 	$(AS) $(ASFLAGS) $(SRC)/kernel/boot.s -o boot.o
 
+# tty.o deals with the terminal IO
+tty.o : $(SRC)/drivers/tty.c $(INCLUDE)/tty.h
+	$(CC) $(CFLAGS) -c $(SRC)/drivers/tty.c -o tty.o
+
 # Builds the kernel, this file contains kmain(), which is called by boot.o
-kernel.o : $(SRC)/kernel/kernel.c boot.o
+kernel.o : $(SRC)/kernel/kernel.c $(INCLUDE)/tty.h tty.o boot.o
 	$(CC) $(CFLAGS) -c $(SRC)/kernel/kernel.c -o kernel.o
 
 .PHONY : clean iso
