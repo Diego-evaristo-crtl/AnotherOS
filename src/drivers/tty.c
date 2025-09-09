@@ -2,16 +2,19 @@
 #include <stdint.h>
 #include "tty.h"
 
-/* Scrolls one line in the terminal */
+/* Scrolls one line in the console */
 static void tty_scroll(void) __attribute__((nothrow));
 
+/* Prints unsigned and signed integers to the console */
+static void tty_printlu(unsigned long u) __attribute__((nothrow));
+static void tty_printli(long i) __attribute__((nothrow));
 
 static uint8_t tty_x;
 static uint8_t tty_y;
 static uint8_t _tty_color; /* Cannot use `tty_color` because of naming issues */
 static tty_entry_t *const tty_buff = VGA_MEM;
 
-/* Initializing the color and cordinates of the terminal */
+/* Initializing the color and cordinates of the console */
 void tty_init(void)
 {
 	tty_x = 0;
@@ -71,7 +74,7 @@ void tty_putchar(char ch)
 	}
 }
 
-/* Writes `n` characters from `s` to the terminal */
+/* Writes `n` characters from `s` to the console */
 size_t tty_write(const char *s, size_t n /* s[n] */)
 {
 	size_t i;
@@ -87,4 +90,28 @@ size_t tty_strwrite(const char *s)
 	for (i = 0; s[i]; ++i)
 		tty_putchar(s[i]);
 	return i;
+}
+
+static void tty_printlu(unsigned long u)
+{
+	uint8_t maxpo;
+	unsigned long po;
+
+	/* maxpo = (uint8_t)log10(u) */
+	for (maxpo = 0, po = u; po > 0; po /= 10, ++maxpo)
+		;
+	--maxpo;
+
+	for (po = pow(10, maxpo); po > 0; po /= 10)
+		tty_putchar((char)(((u / po) % 10)) + '0');
+}
+
+static void tty_printli(long i)
+{
+	if (i < 0) {
+		tty_putchar('-');
+		i = abs(i); /* Safe sign conversion */
+	}
+
+	tty_printlu((unsigned long)i);
 }
