@@ -36,9 +36,16 @@ static void tty_scroll(void)
 	--tty_y;
 }
 
-void tty_putchar(tty_entry_t entry)
+void tty_putchar(char ch)
 {
-	tty_buff[tty_y * TTY_MAXX + tty_x] = entry;
+	if (ch == '\n') {
+		tty_x = 0;
+		if (++tty_y >= TTY_MAXY)
+			tty_scroll();
+		return;
+	}
+
+	tty_buff[tty_y * TTY_MAXX + tty_x] = tty_entry(ch, _tty_color);
 	if (++tty_x >= TTY_MAXX) {
 		tty_x = 0;
 		if (++tty_y >= TTY_MAXY)
@@ -50,14 +57,14 @@ size_t tty_write(const char *s, size_t n /* s[n] */)
 {
 	size_t i;
 	for (i = 0; i < n; ++i)
-		tty_putchar(tty_entry(s[i], _tty_color));
+		tty_putchar(s[i]);
 	return i;
 }
 
 size_t tty_strwrite(const char *s)
 {
 	size_t i;
-	for (i = 0; *s; ++i)
-		tty_putchar(tty_entry(*s++, _tty_color));
+	for (i = 0; s[i]; ++i)
+		tty_putchar(s[i]);
 	return i;
 }

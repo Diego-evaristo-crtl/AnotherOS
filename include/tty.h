@@ -45,7 +45,7 @@ void tty_init(void) __attribute__((nothrow, cold));
 void tty_set_color(uint8_t c) __attribute__((nothrow));
 
 /* Puts a character on the console */
-void tty_putchar(tty_entry_t entry) __attribute__((nothrow));
+void tty_putchar(char ch) __attribute__((nothrow));
 
 /* Writes `n` characters from `s` to the tty and returns how many were written */
 size_t tty_write(const char *s, size_t n /* s[n] */) __attribute__((nothrow,
