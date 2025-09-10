@@ -9,7 +9,7 @@ SRC = src
 INCLUDE = include
 
 # Object files
-OBJS = boot.o math.o tty.o kernel.o
+OBJS = boot.o math.o tty.o serial.o kernel.o
 
 # Script used to do final linking
 LD_SCRIPT = $(SRC)/misc/linker.ld
@@ -30,9 +30,13 @@ boot.o : $(SRC)/kernel/boot.s
 math.o : $(SRC)/libk/math.c $(INCLUDE)/math.h
 	$(CC) $(CFLAGS) -c $(SRC)/libk/math.c -o math.o
 
-# tty.o deals with the terminal IO
+# tty.o Deals with the terminal IO
 tty.o : $(SRC)/drivers/tty.c $(INCLUDE)/tty.h math.o $(INCLUDE)/math.h
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/tty.c -o tty.o
+
+# Serial-port operations (OUT, IN, etc)
+serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h
+	$(CC) $(CFLAGS) -c $(SRC)/drivers/serial.c -o serial.o
 
 # Builds the kernel, this file contains kmain(), which is called by boot.o
 kernel.o : $(SRC)/kernel/kernel.c $(INCLUDE)/tty.h tty.o boot.o
