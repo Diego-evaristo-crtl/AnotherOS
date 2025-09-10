@@ -4,10 +4,30 @@
 #define SP_COM1 0x3f8
 #define SP_COM2 0x2f8
 
+#define SP_READ 		0
+#define SP_WRITE 		0
+#define SP_INTERRUPT_ENABLE	1
+#define SP_DLAB_LEASTB		0
+#define SP_DLAB_MOSTB		1
+#define SP_INTERRUPT_IDENT	2
+#define SP_FIFO_CONTROL		2
+#define SP_LINE_CONTROL		3
+#define SP_MODEM_CONTROL	4
+#define SP_LINE_STATUS		5
+#define SP_MODEM_STATUS		6
+#define SP_SCRATCH		7
+
 /* Uses the OUTb x86 instruction with source `port` and dest `data` */
 void outb(uint16_t port, uint8_t data) __attribute__((nothrow));
 
 /* Uses the INb x86 instruction with source `port` and returns the output */
 uint8_t inb(uint16_t port) __attribute__((nothrow));
+
+/*
+ * Initializes a serial port `serial` with a baud rate `baud`, returns -1
+ * if it detects an error on the port while testing on loopback, and 0 otherwise
+ */
+int serial_init(uint16_t port, uint16_t baud) __attribute__((nothrow, cold));
+
 
 #endif /* ANOTHEROS_DRIVERS_SERIAL_H */

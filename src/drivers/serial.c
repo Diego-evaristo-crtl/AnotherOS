@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stddef.h>
 #include "serial.h"
 
 void outb(uint16_t port, uint8_t data)
@@ -7,7 +8,7 @@ void outb(uint16_t port, uint8_t data)
 			"movb %1, %%al\n\t"
 			"outb %%al, %%dx"
 			: /* No output */
-			: "r" (port), "r" (data)
+			: "g" (port), "g" (data)
 			: "al", "dx");
 }
 
@@ -18,9 +19,31 @@ uint8_t inb(uint16_t port)
 	asm volatile(	"movw %1, %%dx\n\t"
 			"inb %%dx, %%al\n\t"
 			"movb %%al, %0"
-			: "=r" (data)
-			: "r" (port)
+			: "=g" (data)
+			: "g" (port)
 			: "al", "dx");
 
 	return data;
+}
+
+int serial_init(uint16_t port, uint16_t baud)
+{
+	outb(port + SP_LINE_CONTROL, 1 << 7); 	/* DLAB on */
+	outb(port + SP_DLAB_LEASTB, (uint8_t)(baud & 0x00ff));
+	outb(port + SP_DLAB_MOSTB, (uint8_t)((baud & 0xff00) >> 8));
+	outb(port + SP_LINE_CONTROL, 0x02); 	/* DLAB off, data = 8, stop = 1 */
+	outb(port + SP_FIFO_CONTROL, 0x0f); 	/* 1 bit FIFO, clear and enable */
+
+	/* Testing: IRQS + RTS/DTR and loopback on */
+	outb(port + SP_MODEM_CONTROL, 0x0b);
+	outb(port + SP_MODEM_CONTROL, 0x1e);
+
+	/* Testing if values sent are the same being returned */
+	outb(port + SP_WRITE, 0xff);
+	if (inb(port + SP_READ) != 0xff)
+		return -1;
+
+	/* Unsetting loopback and setting IRQS + OUT1 and OUT2 */
+	outb(port + SP_MODEM_CONTROL, 0x0e);
+	return 0;
 }
