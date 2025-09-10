@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "tty.h"
+#include "math.h"
 
 /* Scrolls one line in the console */
 static void tty_scroll(void) __attribute__((nothrow));
@@ -8,6 +9,13 @@ static void tty_scroll(void) __attribute__((nothrow));
 /* Prints unsigned and signed integers to the console */
 static void tty_printlu(unsigned long u) __attribute__((nothrow));
 static void tty_printli(long i) __attribute__((nothrow));
+
+/* Prints the first 4 bits of a number `x` as a hexadecimal to the console */
+static inline void tty_print4x(uint8_t x) __attribute__((nothrow));
+
+/* Prints the first `n` bits of a number `x` as a hexadecimal to the console */
+static void tty_printnx(unsigned long x, uint8_t n) __attribute__((nothrow));
+
 
 static uint8_t tty_x;
 static uint8_t tty_y;
@@ -102,7 +110,7 @@ static void tty_printlu(unsigned long u)
 		;
 	--maxpo;
 
-	for (po = pow(10, maxpo); po > 0; po /= 10)
+	for (po = (unsigned long)pow(10, maxpo); po > 0; po /= 10)
 		tty_putchar((char)(((u / po) % 10)) + '0');
 }
 
@@ -114,4 +122,21 @@ static void tty_printli(long i)
 	}
 
 	tty_printlu((unsigned long)i);
+}
+
+static inline void tty_print4x(uint8_t x)
+{
+	if (x <= 9)
+		tty_putchar((char)x + '0');
+	else
+		tty_putchar((char)x + 'a');
+}
+
+static void tty_printnx(unsigned long x, uint8_t n)
+{
+	unsigned long mask;
+
+	/* `n` Eventually overflows and the loop stops */
+	for (mask = 0xff; n < sizeof(unsigned long); --n, mask <<= 4)
+		tty_print4x((char)(x & mask));
 }
