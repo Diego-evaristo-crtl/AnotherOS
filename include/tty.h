@@ -49,10 +49,14 @@ void tty_putchar(char ch) __attribute__((nothrow));
 
 /* Writes `n` characters from `s` to the tty and returns how many were written */
 size_t tty_write(const char *s, size_t n /* s[n] */) __attribute__((nothrow,
-	access(read_only, 1, 2)));
+	access(read_only, 1, 2), nonnull_if_nonzero(1, 2)));
 
 /* Writes NUL terminated string `s` to the console and returns it's size */
-size_t tty_strwrite(const char *s) __attribute__((nothrow, access(read_only, 1)));
+size_t tty_strwrite(const char *s) __attribute__((nothrow, access(read_only, 1),	nonnull));
+
+/* Printf() version that works on the console */
+size_t typrintf(const char *restrict fmt, ...) __attribute__((nonnull, nothrow,
+	access(read_only, 1), format(__printf__, 1, 2)));
 
 
 /* These functions not only can, they MUST be here, as they are inlined */
