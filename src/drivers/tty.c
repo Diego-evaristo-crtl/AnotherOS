@@ -1,5 +1,6 @@
 #include <stddef.h>
 #include <stdint.h>
+#include <stdarg.h>
 #include "tty.h"
 #include "math.h"
 
@@ -100,6 +101,70 @@ size_t tty_strwrite(const char *s)
 	return i;
 }
 
+size_t typrintf(const char *restrict fmt, ...)
+{
+	size_t i;
+	va_list args;
+
+	va_start(args, fmt);
+
+	for (i = 0; fmt[i]; ++i) {
+		if (fmt[i] != '%') {
+			tty_putchar(fmt[i]);
+			continue;
+		}
+
+		++i; /* Skipping '%' */
+		if (fmt[i] == '%') {
+			tty_putchar(fmt[i]);
+		} else if (fmt[i] == 'u' && fmt[i + 1] == 'h') {
+		/* uint8_t */
+			tty_printlu((uint8_t)va_arg(args, uint32_t));
+			++i;
+		/* uint16_t */
+		} else if (fmt[i] == 'u') {
+			tty_printlu((uint16_t)va_arg(args, uint32_t));
+		/* uint32_t */
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
+			tty_printlu(va_arg(args, uint32_t));
+			++i;
+		/* int8_t */
+		} else if (fmt[i] == 'i' && fmt[i + 1] == 'h') {
+			tty_printli((int8_t)va_arg(args, int32_t));
+			++i;
+		/* int16_t */
+		} else if (fmt[i] == 'i' || fmt[i] == 'd') {
+			tty_printli((int16_t)va_arg(args, int32_t));
+		/* int32_t */
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'i') {
+			tty_printli(va_arg(args, int32_t));
+			++i;
+		/* Hexadecimal uint8_t */
+		} else if (fmt[i] == 'x' && fmt[i + 1] == 'h') {
+			tty_printnx((uint8_t)va_arg(args, uint32_t),
+					sizeof(uint8_t));
+			++i;
+		/* Hexadecimal uint16_t */
+		} else if (fmt[i] == 'x') {
+			tty_printnx((uint16_t)va_arg(args, uint32_t),
+						sizeof(uint16_t));
+		/* Hexadecimal uint32_t */
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'x') {
+			tty_printnx(va_arg(args, uint32_t), sizeof(uint32_t));
+			++i;
+		/* const char *s (string) */
+		} else if (fmt[i] == 's') {
+			tty_strwrite(va_arg(args, const char *));
+		/* char */
+		} else if (fmt[i] == 'c') {
+			tty_putchar((char)va_arg(args, int32_t));
+		}
+	}
+
+	va_end(args);
+	return i;
+}
+
 static void tty_printlu(unsigned long u)
 {
 	uint8_t maxpo;
@@ -134,9 +199,9 @@ static inline void tty_print4x(uint8_t x)
 
 static void tty_printnx(unsigned long x, uint8_t n)
 {
-	unsigned long mask;
+	uint32_t mask;
 
 	/* `n` Eventually overflows and the loop stops */
 	for (mask = 0xff; n < sizeof(unsigned long); --n, mask <<= 4)
-		tty_print4x((char)(x & mask));
+		tty_print4x((uint8_t)(x & mask));
 }
