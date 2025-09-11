@@ -6,12 +6,10 @@
 /* Uses the OUTb x86 instruction with source `port` and dest `data` */
 void outb(uint16_t port, uint8_t data)
 {
-	asm volatile(	"movw %0, %%dx\n\t"
-			"movb %1, %%al\n\t"
-			"outb %%al, %%dx"
-			: /* No output */
-			: "g" (port), "g" (data)
-			: "al", "dx");
+	asm volatile(	"outb %b0, %w1"
+			:
+			: "a"(data), "Nd"(port)
+			: "memory");
 }
 
 /* Uses the INb x86 instruction with source `port` and returns the output */
@@ -19,12 +17,10 @@ uint8_t inb(uint16_t port)
 {
 	uint8_t data;
 
-	asm volatile(	"movw %1, %%dx\n\t"
-			"inb %%dx, %%al\n\t"
-			"movb %%al, %0"
-			: "=g" (data)
-			: "g" (port)
-			: "al", "dx");
+	asm volatile(	"inb %w1, %b0"
+			: "=a"(data)
+			: "Nd"(port)
+			: "memory");
 
 	return data;
 }
@@ -64,8 +60,8 @@ ssize_t sp_write(uint16_t port, const char *s, size_t n)
 {
 	size_t i;
 	for (i = 0; i < n; ++i) {
-		while (!sp_canwrite(port))
-			;
+		/*while (!sp_canwrite(port))
+			;*/
 		/* TODO: check errors (parity, stop bits, etc) */
 		outb(port + SP_WRITE, (uint8_t)s[i]);
 	}
@@ -80,11 +76,11 @@ ssize_t sp_write(uint16_t port, const char *s, size_t n)
 ssize_t sp_strwrite(uint16_t port, const char *s)
 {
 	size_t i;
-	for (i = 0; s[i]; ++i) {
+	for (i = 0; *s; ++i) {
 		while (!sp_canwrite(port))
 			;
 		/* TODO: check errors (parity, stop bits, etc) */
-		outb(port + SP_WRITE, (uint8_t)s[i]);
+		outb(port + SP_WRITE, (uint8_t)*s++);
 	}
 
 	return (ssize_t)i;

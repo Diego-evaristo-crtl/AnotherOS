@@ -1,9 +1,9 @@
+#include "kdef.h"
 #include "tty.h"
 #include "serial.h"
 
 void kmain(void)
 {
-	size_t i;
 	const char str[] = "Hello, World!\n";
 
 	tty_init();
@@ -12,6 +12,6 @@ void kmain(void)
 		return;
 	}
 
-	for (i = 0; i < sizeof(str); ++i)
-		outb(SP_COM1 + SP_WRITE, (uint8_t)str[i]);
+	sp_strwrite(SP_COM1, str);
+	sp_write(SP_COM1, str, sizeof(str));
 }

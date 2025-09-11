@@ -35,8 +35,8 @@ int serial_init(uint16_t port, uint16_t baud) __attribute__((nothrow, cold));
 
 
 /* These should be used before outb(), inb(), and for error checking */
-#define sp_canwrite(port) 	(inb((port) + SP_READ) & (1 << 5))
-#define sp_canread(port)	(inb((port) + SP_READ) & (1 << 0))
+#define sp_canwrite(port) 	(inb((port) + SP_LINE_STATUS) & (1 << 5))
+#define sp_canread(port)	(inb((port) + SP_LINE_STATUS) & (1 << 0))
 
 
 #include "kdef.h"

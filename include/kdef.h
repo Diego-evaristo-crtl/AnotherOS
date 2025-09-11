@@ -2,11 +2,11 @@
 #define ANOTHEROS_LIBK_KDEF_H
 
 /* Just to make sure */
-#ifdef (__linux__)
+#ifdef __linux__
 # error "gcc Is detecting linux"
 #endif
 
-#ifndef (__i386__)
+#ifndef __i386__
 # error "gcc Is not using i386"
 #endif
 
