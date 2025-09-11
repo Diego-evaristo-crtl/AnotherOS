@@ -1,6 +1,7 @@
 #ifndef ANOTHEROS_DRIVERS_SERIAL_H
 #define ANOTHEROS_DRIVERS_SERIAL_H
 
+
 #define SP_COM1 0x3f8
 #define SP_COM2 0x2f8
 
@@ -17,6 +18,9 @@
 #define SP_MODEM_STATUS		6
 #define SP_SCRATCH		7
 
+
+#include <stdint.h>
+
 /* Uses the OUTb x86 instruction with source `port` and dest `data` */
 void outb(uint16_t port, uint8_t data) __attribute__((nothrow));
 
@@ -28,6 +32,28 @@ uint8_t inb(uint16_t port) __attribute__((nothrow));
  * if it detects an error on the port while testing on loopback, and 0 otherwise
  */
 int serial_init(uint16_t port, uint16_t baud) __attribute__((nothrow, cold));
+
+
+/* These should be used before outb(), inb(), and for error checking */
+#define sp_canwrite(port) 	(inb((port) + SP_READ) & (1 << 5))
+#define sp_canread(port)	(inb((port) + SP_READ) & (1 << 0))
+
+
+#include "kdef.h"
+
+/*
+ * Writes `n` characters from `s` to `port` when it is writable, returns -1 if
+ * and error occurs, and the number of characters written otherwise
+ */
+ssize_t sp_write(uint16_t port, const char *s, size_t n) __attribute__((nothrow,
+	nonnull_if_nonzero(2, 3), access(read_only, 2, 3)));
+
+/*
+ * Writes the NUL terminated string `s` to the serial port `port`, returns -1
+ * if an error occurs, and the number of characters written otherwise
+ */
+ssize_t sp_strwrite(uint16_t port, const char *s) __attribute__((nothrow,
+	nonnull, access(read_only, 2)));
 
 
 #endif /* ANOTHEROS_DRIVERS_SERIAL_H */
