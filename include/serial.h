@@ -64,5 +64,13 @@ ssize_t sp_write(uint16_t port, const char *s, size_t n) __attribute__((nothrow,
 ssize_t sp_strwrite(uint16_t port, const char *s) __attribute__((nothrow,
 	nonnull, access(read_only, 2)));
 
+/*
+ * Writes a formated string `fmt` to a serial port `port`, returns the amount
+ * of characters written, or -1 if an error occurs, at which case the SP_E*
+ * macros should be used to inspect it
+ */
+ssize_t spprintf(uint16_t port, const char *restrict fmt, ...) __attribute__((
+	nothrow, nonnull, access(read_only, 2), format(__printf__, 2, 3)));
+
 
 #endif /* ANOTHEROS_DRIVERS_SERIAL_H */

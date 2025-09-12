@@ -35,7 +35,7 @@ tty.o : $(SRC)/drivers/tty.c $(INCLUDE)/tty.h math.o $(INCLUDE)/math.h
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/tty.c -o tty.o
 
 # Serial-port operations (OUT, IN, etc)
-serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h
+serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h math.o
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/serial.c -o serial.o
 
 # Builds the kernel, this file contains kmain(), which is called by boot.o

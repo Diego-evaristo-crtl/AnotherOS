@@ -123,7 +123,7 @@ size_t typrintf(const char *restrict fmt, ...)
 			++i;
 		/* uint16_t */
 		} else if (fmt[i] == 'u') {
-			tty_printlu((uint16_t)va_arg(args, int));
+			tty_printlu((uint16_t)va_arg(args, unsigned));
 		/* uint32_t */
 		} else if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
 			tty_printlu(va_arg(args, uint32_t));

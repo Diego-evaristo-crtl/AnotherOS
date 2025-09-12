@@ -9,9 +9,9 @@
  * a hexadecimal. Returns as soon as an error is found or if there is nothing
  * more to be printed, the return value is the number of character written
  */
-static size_t spprint4x(uint16_t port, uint8_t x) __attribute__((nothrow, unused));
-static size_t spprintnx(uint16_t port, uint32_t x, uint8_t n)
-	__attribute__((nothrow, unused));
+static void spprint4x(uint16_t port, uint8_t x) __attribute__((nothrow));
+static ssize_t spprintnx(uint16_t port, uint32_t x, uint8_t n)
+	__attribute__((nothrow));
 
 /*
  * Prints an integer `i`/`u` to a serial port `port`. The types used are of
@@ -19,8 +19,8 @@ static size_t spprintnx(uint16_t port, uint32_t x, uint8_t n)
  * each signess. Returns as soon as an error is found or if there is nothing
  * more to be written. The return value is the number of characters writtten
  */
-static size_t spprintlu(uint16_t port, uint32_t u) __attribute__((nothrow, unused));
-static size_t spprintli(uint16_t port, int32_t i) __attribute__((nothrow, unused));
+static ssize_t spprintlu(uint16_t port, uint32_t u) __attribute__((nothrow));
+static ssize_t spprintli(uint16_t port, int32_t i) __attribute__((nothrow));
 
 
 /* Uses the OUTb x86 instruction with source `port` and dest `data` */
@@ -87,6 +87,115 @@ int serial_init(uint16_t port, uint16_t baud)
 	return 0;
 }
 
+ssize_t spprintf(uint16_t port, const char *restrict fmt, ...)
+{
+	size_t i;
+	ssize_t n;
+	ssize_t ret;
+	va_list args;
+
+	va_start(args, fmt);
+
+	while (!SP_CANWRITE(port))
+		;
+
+	for (i = 0, n = 0; fmt[i]; ++i) {
+		if (fmt[i] != '%') {
+			outb(port + SP_WRITE, (uint8_t)fmt[i]);
+			if (SPERR(port)) {
+				va_end(args);
+				return -1;
+			}
+			++n;
+			continue;
+		}
+
+		++i;
+		if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
+			ret = spprintlu(port, va_arg(args, uint32_t));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
+		} else if (fmt[i] == 'u' && fmt[i + 1] == 'h') {
+			ret = spprintlu(port, (uint8_t)va_arg(args, unsigned));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
+		} else if (fmt[i] == 'u') {
+			ret = spprintlu(port, (uint16_t)va_arg(args, unsigned));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+		} else if (fmt[i] == 'i' && fmt[i + 1] == 'h') {
+			ret = spprintli(port, (int8_t)va_arg(args, int));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
+		} else if (fmt[i] == 'i') {
+			ret = spprintli(port, (int16_t)va_arg(args, int));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'x') {
+			ret = spprintnx(port, va_arg(args, uint32_t),
+					sizeof(uint32_t));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
+		} else if (fmt[i] == 'x' && fmt[i + 1] == 'h') {
+			ret = spprintnx(port, (uint8_t)va_arg(args, unsigned),
+					sizeof(uint8_t));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
+		} else if (fmt[i] == 'x') {
+			ret = spprintnx(port, (uint16_t)va_arg(args, unsigned),
+					sizeof(uint16_t));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+		}  else if (fmt[i] == 's') {
+			ret = sp_strwrite(port, va_arg(args, const char *));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+		} else if (fmt[i] == 'c') {
+			outb(port + SP_WRITE, (uint8_t)va_arg(args, int));
+			if (SPERR(port)) {
+				va_end(args);
+				return -1;
+			}
+			++n;
+		}
+	}
+
+	va_end(args);
+	return n;
+}
+
 /*
  * Writes `n` characters from `s` to `port` when it is writable, returns -1 if
  * and error occurs, and the number of characters written otherwise
@@ -112,7 +221,7 @@ ssize_t sp_write(uint16_t port, const char *s, size_t n)
  */
 ssize_t sp_strwrite(uint16_t port, const char *s)
 {
-	size_t i;
+	ssize_t i;
 	while (!SP_CANWRITE(port))
 		;
 
@@ -122,10 +231,10 @@ ssize_t sp_strwrite(uint16_t port, const char *s)
 			return -1;
 	}
 
-	return (ssize_t)i;
+	return i;
 }
 
-static size_t spprint4x(uint16_t port, uint8_t x)
+static void spprint4x(uint16_t port, uint8_t x)
 {
 	while (!SP_CANWRITE(port))
 		;
@@ -133,86 +242,98 @@ static size_t spprint4x(uint16_t port, uint8_t x)
 	if (x <= 9)
 		outb(port + SP_WRITE, x + '0');
 	else if (x <= 15)
-		outb(port + SP_WRITE, x + 'a');
-	return 1;
+		outb(port + SP_WRITE, x - 10 + 'a');
 }
 
-static size_t spprintnx(uint16_t port, uint32_t x, uint8_t n)
+static ssize_t spprintnx(uint16_t port, uint32_t x, uint8_t n)
 {
 	while (!SP_CANWRITE(port))
 		;
 
+	ssize_t s = 0;
+
 	if (n >= 4) {
 		spprint4x(port, (uint8_t)((x & 0xf0000000) >> 28));
 		if (SPERR(port))
-			return 1;
+			return -1;
 		spprint4x(port, (uint8_t)((x & 0x0f000000) >> 24));
 		if (SPERR(port))
-			return 2;
+			return -1;
 		spprint4x(port, (uint8_t)((x & 0x00f00000) >> 20));
 		if (SPERR(port))
-			return 3;
+			return -1;
 		spprint4x(port, (uint8_t)((x & 0x000f0000) >> 16));
 		if (SPERR(port))
-			return 4;
+			return -1;
+		s += 4;
 	}
 
 	if (n >= 2) {
 		spprint4x(port, (uint8_t)((x & 0x0000f000) >> 12));
 		if (SPERR(port))
-			return 5;
+			return -1;
 		spprint4x(port, (uint8_t)((x & 0x00000f00) >> 8));
 		if (SPERR(port))
-			return 6;
+			return -1;
+		s += 2;
 	}
 
 	if (n >= 1) {
 		spprint4x(port, (uint8_t)((x & 0x000000f0) >> 4));
 		if (SPERR(port))
-			return 7;
+			return -1;
 		spprint4x(port, (uint8_t)((x & 0x0000000f) >> 0));
+		if (SPERR(port))
+			return -1;
+		s += 2;
 	}
 
-	return 8;
+	return s;
 }
 
-static size_t spprintlu(uint16_t port, uint32_t u)
+static ssize_t spprintlu(uint16_t port, uint32_t u)
 {
 	uint8_t maxpo;
-	uint8_t po;
-	uint32_t tmpu;
+	unsigned long po;
 
 	while (!SP_CANWRITE(port))
 		;
 
-	/* maxpo = (int)log10(u) + 1 */
-	for (maxpo = 0, tmpu = u; tmpu > 0; tmpu /= 10, ++maxpo)
+	if (!u) {
+		outb(port + SP_WRITE, (uint8_t)'0');
+		return 1;
+	}
+
+	/* maxpo = (int)log10(u) */
+	for (maxpo = 0, po = u; po > 0; po /= 10, ++maxpo)
 		;
 	--maxpo;
 
 	/* Printing each character */
-	for (po = maxpo; po > 0; --po) {
-		outb(port + SP_WRITE, (uint8_t)(((u / (uint32_t)pow(10, po)
-						% 10) + '0')));
+	for (po = (unsigned long)pow(10, maxpo); po > 0; po /= 10) {
+		outb(port + SP_WRITE, (uint8_t)(((u / po) % 10) + '0'));
 		if (SPERR(port))
-			return maxpo - po;
+			return -1;
 	}
 
-	return maxpo;
+	return (ssize_t)maxpo + 1;
 }
 
-static size_t spprintli(uint16_t port, int32_t i)
+static ssize_t spprintli(uint16_t port, int32_t i)
 {
+	ssize_t s = 0;
+
 	while (!SP_CANWRITE(port))
 		;
 
 	if (i < 0) {
-		outb(port, (uint8_t)'-');
+		s = 1;
+		outb(port + SP_WRITE, (uint8_t)'-');
 		if (SPERR(port))
-			return 0;
+			return -1;
 		i = abs(i);
 	}
 
 	/* Safe because of i = abs(i) */
-	return spprintlu(port, (uint32_t)i);
+	return spprintlu(port, (uint32_t)i) + s;
 }
