@@ -10,10 +10,11 @@
 # error "gcc Is not using i386"
 #endif
 
-
+#include <stdbool.h>
 #include <stddef.h>
-typedef signed long int ssize_t; /* ssize_t is a POSIX defined type */
 
+
+typedef signed long int ssize_t; /* ssize_t is a POSIX defined type */
 
 /* Usefull macros (TODO: add more, as needed): */
 #define ARRAY_SIZE(arr) (sizeof(arr) / sizeof((arr)[0]))

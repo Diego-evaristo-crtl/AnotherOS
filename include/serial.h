@@ -34,10 +34,19 @@ uint8_t inb(uint16_t port) __attribute__((nothrow));
 int serial_init(uint16_t port, uint16_t baud) __attribute__((nothrow, cold));
 
 
-/* These should be used before outb(), inb(), and for error checking */
-#define sp_canwrite(port) 	(inb((port) + SP_LINE_STATUS) & (1 << 5))
-#define sp_canread(port)	(inb((port) + SP_LINE_STATUS) & (1 << 0))
+/* For error checking with serial port operations */
+#define SP_CANREAD(port)	(inb((port) + SP_LINE_STATUS) & (1 << 0))
+#define SP_EDATALOST(port)	(inb((port) + SP_LINE_STATUS) & (1 << 1))
+#define SP_EPARITY(port)	(inb((port) + SP_LINE_STATUS) & (1 << 2))
+#define SP_EFRAME(port)		(inb((port) + SP_LINE_STATUS) & (1 << 3))
+#define SP_EBREAK(port)		(inb((port) + SP_LINE_STATUS) & (1 << 4))
+#define SP_CANWRITE(port) 	(inb((port) + SP_LINE_STATUS) & (1 << 5))
+#define SP_EEMPTYTRANS(port)	(inb((port) + SP_LINE_STATUS) & (1 << 6))
+#define SP_EIMPENDING(port)	(inb((port) + SP_LINE_STATUS) & (1 << 7))
 
+/* If any error happened */
+#define SPERR(port) (SP_EDATALOST(port) || SP_EPARITY(port) \
+	|| SP_EFRAME(port) || SP_EBREAK(port) || SP_EIMPENDING(port))
 
 #include "kdef.h"
 

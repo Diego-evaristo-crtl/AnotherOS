@@ -1,6 +1,16 @@
 #include <stdint.h>
+#include <stdarg.h>
 #include "kdef.h"
 #include "serial.h"
+
+/*
+ * No error checking, must be done afterwards, prints `n` bytes from `x` as
+ * a hexadecimal. Returns as soon as an error is found or if there is nothing
+ * more to be printed
+ */
+static void spprint4x(uint16_t port, uint8_t x) __attribute__((nothrow));
+static void spprintnx(uint16_t port, uint32_t x, uint8_t n)
+	__attribute__((nothrow));
 
 
 /* Uses the OUTb x86 instruction with source `port` and dest `data` */
@@ -16,14 +26,14 @@ void outb(uint16_t port, uint8_t data)
 uint8_t inb(uint16_t port)
 {
 	uint8_t data;
-
 	asm volatile(	"inb %w1, %b0"
 			: "=a"(data)
 			: "Nd"(port)
 			: "memory");
-
 	return data;
 }
+
+
 
 /*
  * Initializes a serial port `serial` with a baud rate `baud`, returns -1
@@ -31,21 +41,33 @@ uint8_t inb(uint16_t port)
  */
 int serial_init(uint16_t port, uint16_t baud)
 {
+	size_t i;
+	static const uint8_t test[] = {
+		0xff, 0xee, 0xdd, 0xcc, 0xbb, 0xaa, 0x99, 0x88, 0x77, 0x66,
+		0x55, 0x44, 0x33, 0x22, 0x11, 0x00, 0xf0, 0x0f, 0x17, 0x89,
+		0x9a, 0x01, 0x10, 0xce, 0xba, 0xfa, 0x5f, 0x7c, 0x15, 0x43
+	};
+
 	/* TODO: decide on parity stuff for better error-checking */
-	outb(port + SP_LINE_CONTROL, 1 << 7); 	/* DLAB on */
+	outb(port + SP_LINE_CONTROL, 1 << 7); /* DLAB on */
 	outb(port + SP_DLAB_LEASTB, (uint8_t)(baud & 0x00ff));
 	outb(port + SP_DLAB_MOSTB, (uint8_t)((baud & 0xff00) >> 8));
-	outb(port + SP_LINE_CONTROL, 0x02); 	/* DLAB off, data = 8, stop = 1 */
-	outb(port + SP_FIFO_CONTROL, 0x0f); 	/* 1 bit FIFO, clear and enable */
+	outb(port + SP_LINE_CONTROL, 0x07); /* no DLAB data=8 stop=1 parity=odd*/
+	outb(port + SP_FIFO_CONTROL, 0x0f); /* 1 bit FIFO, clear and enable */
 
 	/* Testing: IRQS + RTS/DTR and loopback on */
 	outb(port + SP_MODEM_CONTROL, 0x0b);
 	outb(port + SP_MODEM_CONTROL, 0x1e);
 
 	/* Testing if values sent are the same being returned */
-	outb(port + SP_WRITE, 0xff);
-	if (inb(port + SP_READ) != 0xff)
-		return -1;
+	for (i = 0; i < ARRAY_SIZE(test); ++i) {
+		while (!SP_CANWRITE(port));
+		outb(port + SP_WRITE, test[i]);
+
+		while (!SP_CANREAD(port));
+		if (inb(port + SP_READ) != test[i] || SPERR(port))
+			return -1;
+	}
 
 	/* Unsetting loopback and setting IRQS + OUT1 and OUT2 */
 	outb(port + SP_MODEM_CONTROL, 0x0e);
@@ -60,10 +82,11 @@ ssize_t sp_write(uint16_t port, const char *s, size_t n)
 {
 	size_t i;
 	for (i = 0; i < n; ++i) {
-		/*while (!sp_canwrite(port))
-			;*/
-		/* TODO: check errors (parity, stop bits, etc) */
+		while (!SP_CANWRITE(port))
+			;
 		outb(port + SP_WRITE, (uint8_t)s[i]);
+		if (SPERR(port))
+			return -1;
 	}
 
 	return (ssize_t)i;
@@ -77,11 +100,54 @@ ssize_t sp_strwrite(uint16_t port, const char *s)
 {
 	size_t i;
 	for (i = 0; *s; ++i) {
-		while (!sp_canwrite(port))
+		while (!SP_CANWRITE(port))
 			;
-		/* TODO: check errors (parity, stop bits, etc) */
 		outb(port + SP_WRITE, (uint8_t)*s++);
+		if (SPERR(port))
+			return -1;
 	}
 
 	return (ssize_t)i;
+}
+
+static void spprint4x(uint16_t port, uint8_t x)
+{
+	if (x <= 9)
+		outb(port + SP_WRITE, x + '0');
+	else if (x <= 15)
+		outb(port SP_WRITE, x + 'a');
+}
+
+static void spprintnx(uint16_t port, uint32_t x, uint8_t n)
+{
+	if (n >= 4) {
+		spprint4x(port, (x & 0xf0000000) >> 28);
+		if (SPERR(port))
+			return;
+		spprint4x(port, (x & 0x0f000000) >> 24);
+		if (SPERR(port))
+			return;
+		spprint4x(port, (x & 0x00f00000) >> 20);
+		if (SPERR(port))
+			return;
+		spprint4x(port, (x & 0x000f0000) >> 16);
+		if (SPERR(port))
+			return;
+	}
+
+	if (n >= 2) {
+		spprint4x(port, (x & 0x0000f000) >> 12);
+		if (SPERR(port))
+			return;
+		spprint4x(port, (x & 0x00000f00) >> 8);
+		if (SPERR(port))
+			return;
+	}
+
+	if (n >= 1) {
+		spprint4x(port, (x & 0x000000f0) >> 4);
+		if (SPERR(port))
+			return;
+		spprint4x(port, (x & 0x0000000f) >> 0);
+	}
 }
