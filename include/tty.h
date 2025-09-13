@@ -2,7 +2,7 @@
 #define ANOTHEROS_DRIVER_TTY_H	1
 
 #include <stdint.h>
-#include <stddef.h>
+#include "kdef.h"
 
 #define VGA_MEM 	((uint16_t *)0xb8000)
 #define TTY_MAXX	80
@@ -55,7 +55,7 @@ size_t tty_write(const char *s, size_t n /* s[n] */) __attribute__((nothrow,
 size_t tty_strwrite(const char *s) __attribute__((nothrow, access(read_only, 1),	nonnull));
 
 /* Printf() version that works on the console */
-size_t typrintf(const char *restrict fmt, ...) __attribute__((nonnull, nothrow,
+ssize_t typrintf(const char *restrict fmt, ...) __attribute__((nonnull, nothrow,
 	access(read_only, 1), format(__printf__, 1, 2)));
 
 

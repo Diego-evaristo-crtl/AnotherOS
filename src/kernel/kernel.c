@@ -14,6 +14,6 @@ void kmain(void)
 		return;
 	}
 
-	i = spprintf(SP_COM1, "%x\n", 0xaf09);
-	typrintf("%li\n", i);
+	i = typrintf("%x%%\n", 0xaf09);
+	spprintf(SP_COM1, "%li\n", i);
 }

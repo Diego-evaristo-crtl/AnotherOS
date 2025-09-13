@@ -111,7 +111,14 @@ ssize_t spprintf(uint16_t port, const char *restrict fmt, ...)
 		}
 
 		++i;
-		if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
+		if (fmt[i] == '%') {
+			outb(port + SP_WRITE, (uint8_t)fmt[i]);
+			if (SPERR(port)) {
+				va_end(args);
+				return -1;
+			}
+			++n;
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
 			ret = spprintlu(port, va_arg(args, uint32_t));
 			if (ret < 0 || SPERR(port)) {
 				va_end(args);
@@ -134,6 +141,14 @@ ssize_t spprintf(uint16_t port, const char *restrict fmt, ...)
 				return ret;
 			}
 			n += ret;
+		} else if (fmt[i] == 'l' && fmt[i + 1] == 'i') {
+			ret = spprintli(port, va_arg(args, int32_t));
+			if (ret < 0 || SPERR(port)) {
+				va_end(args);
+				return ret;
+			}
+			n += ret;
+			++i;
 		} else if (fmt[i] == 'i' && fmt[i + 1] == 'h') {
 			ret = spprintli(port, (int8_t)va_arg(args, int));
 			if (ret < 0 || SPERR(port)) {
@@ -325,6 +340,9 @@ static ssize_t spprintli(uint16_t port, int32_t i)
 
 	while (!SP_CANWRITE(port))
 		;
+
+
+
 
 	if (i < 0) {
 		s = 1;

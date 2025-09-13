@@ -3,19 +3,20 @@
 #include <stdarg.h>
 #include "tty.h"
 #include "math.h"
+#include "kdef.h"
 
 /* Scrolls one line in the console */
 static void tty_scroll(void) __attribute__((nothrow));
 
 /* Prints unsigned and signed integers to the console */
-static void tty_printlu(unsigned long u) __attribute__((nothrow));
-static void tty_printli(long i) __attribute__((nothrow));
+static size_t tty_printlu(unsigned long u) __attribute__((nothrow));
+static size_t tty_printli(long i) __attribute__((nothrow));
 
 /* Prints the first 4 bits of a number `x` as a hexadecimal to the console */
 static inline void tty_print4x(uint8_t x) __attribute__((nothrow));
 
 /* Prints the first `n` bits of a number `x` as a hexadecimal to the console */
-static void tty_printnx(unsigned long x, uint8_t n) __attribute__((nothrow));
+static size_t tty_printnx(unsigned long x, uint8_t n) __attribute__((nothrow));
 
 
 static uint8_t tty_x;
@@ -101,14 +102,15 @@ size_t tty_strwrite(const char *s)
 	return i;
 }
 
-size_t typrintf(const char *restrict fmt, ...)
+ssize_t typrintf(const char *restrict fmt, ...)
 {
 	size_t i;
+	size_t n;
 	va_list args;
 
 	va_start(args, fmt);
 
-	for (i = 0; fmt[i]; ++i) {
+	for (i = 0, n = 0; fmt[i]; ++i) {
 		if (fmt[i] != '%') {
 			tty_putchar(fmt[i]);
 			continue;
@@ -117,55 +119,57 @@ size_t typrintf(const char *restrict fmt, ...)
 		++i; /* Skipping '%' */
 		if (fmt[i] == '%') {
 			tty_putchar(fmt[i]);
+			++n;
 		} else if (fmt[i] == 'u' && fmt[i + 1] == 'h') {
 		/* uint8_t */
-			tty_printlu((uint8_t)va_arg(args, uint32_t));
+			n += tty_printlu((uint8_t)va_arg(args, uint32_t));
 			++i;
 		/* uint16_t */
 		} else if (fmt[i] == 'u') {
-			tty_printlu((uint16_t)va_arg(args, unsigned));
+			n += tty_printlu((uint16_t)va_arg(args, unsigned));
 		/* uint32_t */
 		} else if (fmt[i] == 'l' && fmt[i + 1] == 'u') {
-			tty_printlu(va_arg(args, uint32_t));
+			n += tty_printlu(va_arg(args, uint32_t));
 			++i;
 		/* int8_t */
 		} else if (fmt[i] == 'i' && fmt[i + 1] == 'h') {
-			tty_printli((int8_t)va_arg(args, int));
+			n += tty_printli((int8_t)va_arg(args, int));
 			++i;
 		/* int16_t */
 		} else if (fmt[i] == 'i' || fmt[i] == 'd') {
-			tty_printli((int16_t)va_arg(args, int));
+			n += tty_printli((int16_t)va_arg(args, int));
 		/* int32_t */
 		} else if (fmt[i] == 'l' && fmt[i + 1] == 'i') {
-			tty_printli(va_arg(args, int32_t));
+			n += tty_printli(va_arg(args, int32_t));
 			++i;
 		/* Hexadecimal uint8_t */
 		} else if (fmt[i] == 'x' && fmt[i + 1] == 'h') {
-			tty_printnx((uint8_t)va_arg(args, unsigned int),
+			n += tty_printnx((uint8_t)va_arg(args, unsigned int),
 					sizeof(uint8_t));
 			++i;
 		/* Hexadecimal uint16_t */
 		} else if (fmt[i] == 'x') {
-			tty_printnx((uint16_t)va_arg(args, unsigned int),
+			n += tty_printnx((uint16_t)va_arg(args, unsigned int),
 						sizeof(uint16_t));
 		/* Hexadecimal uint32_t */
 		} else if (fmt[i] == 'l' && fmt[i + 1] == 'x') {
-			tty_printnx(va_arg(args, uint32_t), sizeof(uint32_t));
+			n += tty_printnx(va_arg(args, uint32_t), sizeof(uint32_t));
 			++i;
 		/* const char *s (string) */
 		} else if (fmt[i] == 's') {
-			tty_strwrite(va_arg(args, const char *));
+			n += tty_strwrite(va_arg(args, const char *));
 		/* char */
 		} else if (fmt[i] == 'c') {
 			tty_putchar((char)va_arg(args, int));
+			++n;
 		}
 	}
 
 	va_end(args);
-	return i;
+	return (ssize_t)n;
 }
 
-static void tty_printlu(unsigned long u)
+static size_t tty_printlu(unsigned long u)
 {
 	uint8_t maxpo;
 	unsigned long po;
@@ -177,16 +181,20 @@ static void tty_printlu(unsigned long u)
 
 	for (po = (unsigned long)pow(10, maxpo); po > 0; po /= 10)
 		tty_putchar((char)(((u / po) % 10)) + '0');
+	return maxpo + 1;
 }
 
-static void tty_printli(long i)
+static size_t tty_printli(long i)
 {
+	size_t s = 0;
+
 	if (i < 0) {
 		tty_putchar('-');
 		i = abs(i); /* Safe sign conversion */
+		++s;
 	}
 
-	tty_printlu((unsigned long)i);
+	return tty_printlu((unsigned long)i) + s;
 }
 
 static inline void tty_print4x(uint8_t x)
@@ -197,22 +205,26 @@ static inline void tty_print4x(uint8_t x)
 		tty_putchar((char)(x - 10) + 'a');
 }
 
-static void tty_printnx(unsigned long x, uint8_t n)
+static size_t tty_printnx(unsigned long x, uint8_t n)
 {
+	size_t s = 0;
+
 	if (n >= 4) {
-		tty_print4x((uint8_t)((x & 0xf0000000) >> 28));
-		tty_print4x((uint8_t)((x & 0x0f000000) >> 24));
-		tty_print4x((uint8_t)((x & 0x00f00000) >> 20));
-		tty_print4x((uint8_t)((x & 0x000f0000) >> 16));
+		tty_print4x((uint8_t)((x & 0xf0000000) >> 28)); ++s;
+		tty_print4x((uint8_t)((x & 0x0f000000) >> 24)); ++s;
+		tty_print4x((uint8_t)((x & 0x00f00000) >> 20)); ++s;
+		tty_print4x((uint8_t)((x & 0x000f0000) >> 16)); ++s;
 	}
 
 	if (n >= 2) {
-		tty_print4x((uint8_t)((x & 0x0000f000) >> 12));
-		tty_print4x((uint8_t)((x & 0x00000f00) >> 8));
+		tty_print4x((uint8_t)((x & 0x0000f000) >> 12)); ++s;
+		tty_print4x((uint8_t)((x & 0x00000f00) >> 8)); ++s;
 	}
 
 	if (n >= 1) {
-		tty_print4x((uint8_t)((x & 0x000000f0) >> 4));
-		tty_print4x((uint8_t)((x & 0x0000000f) >> 0));
+		tty_print4x((uint8_t)((x & 0x000000f0) >> 4)); ++s;
+		tty_print4x((uint8_t)((x & 0x0000000f) >> 0)); ++s;
 	}
+
+	return s;
 }
