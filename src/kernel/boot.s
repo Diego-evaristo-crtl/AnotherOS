@@ -26,11 +26,12 @@ stack_top:
 _start:
 	leal stack_top, %esp
 
-	/* TODO: have an _init and _fini in libk */
+	call _init
 
 	/* Calling the kernel */
 	call kmain
 
+	call _fini
 	/* Hanging forever */
 hang:
 	cli

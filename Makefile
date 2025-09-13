@@ -8,8 +8,13 @@ AS = $(CROSS_PATH)/$(TARGET)-as
 SRC = src
 INCLUDE = include
 
+CRTBEGIN_OBJ=$(shell $(CC) $(CFLAGS) --print-file-name=crtbegin.o)
+CRTEND_OBJ=$(shell $(CC) $(CFLAGS) --print-file-name=crtend.o)
+
 # Object files
-OBJS = boot.o tty.o kernel.o
+OBJS =  boot.o tty.o kernel.o
+
+LINK_ALL = crti.o $(CRTBEGIN_OBJ) $(OBJS) crtn.o $(CRTEND_OBJ)
 
 # Script used to do final linking
 LD_SCRIPT = $(SRC)/misc/linker.ld
@@ -20,8 +25,14 @@ CFLAGS = -std=gnu99 -pedantic -Wall -Werror -Wextra -Wconversion -ffreestanding 
 	-O2 -I$(INCLUDE)
 
 # Creates the actual kernel
-kernel.bin : $(OBJS) $(LD_SCRIPT)
-	$(CC) $(CFLAGS) -nostdlib -T$(LD_SCRIPT) $(OBJS) -o kernel.bin
+kernel.bin : $(LINK_ALL) $(LD_SCRIPT)
+	$(CC) $(CFLAGS) -nostdlib -T$(LD_SCRIPT) $(LINK_ALL) -o kernel.bin
+
+# Makes crti.o and crtn.o
+crti.o : $(SRC)/libk/crti.s
+	$(AS) $(ASFLAGS) $(SRC)/libk/crti.s -o crti.o
+crtn.o : $(SRC)/libk/crtn.s
+	$(AS) $(ASFLAGS) $(SRC)/libk/crtn.s -o crtn.o
 
 # boot.o Is the file that creates the stack, sets multiboot, etc
 boot.o : $(SRC)/kernel/boot.s
@@ -43,5 +54,6 @@ iso : kernel.bin
 # Cleans all files produced during building
 clean :
 	-@rm $(OBJS)	2>/dev/null	|| true
+	-@rm crt{i,n}.o	2>/dev/null	|| true
 	-@rm kernel.bin	2>/dev/null	|| true
 	-@rm -rf iso	2>/dev/null	|| true
