@@ -46,11 +46,11 @@ tty.o : $(SRC)/drivers/tty.c $(INCLUDE)/tty.h math.o $(INCLUDE)/math.h
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/tty.c -o tty.o
 
 # Serial-port operations (OUT, IN, etc)
-serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h math.o
+serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h math.o $(INCLUDE)/kdef.h
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/serial.c -o serial.o
 
 # Builds the kernel, this file contains kmain(), which is called by boot.o
-kernel.o : $(SRC)/kernel/kernel.c $(INCLUDE)/tty.h tty.o boot.o
+kernel.o : $(SRC)/kernel/kernel.c $(INCLUDE)/tty.h tty.o boot.o $(INCLUDE)/kdef.h
 	$(CC) $(CFLAGS) -c $(SRC)/kernel/kernel.c -o kernel.o
 
 .PHONY : clean iso
