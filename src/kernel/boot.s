@@ -15,9 +15,10 @@
 /* Defining a 16 bit algigned 16Kb stack in the buffer section (.bss) */
 .section .bss
 .align 16
-stack_bottom: /* Stack goes up when decreasing */
-.skip 16384
-stack_top:
+	stack_bottom:
+		.skip 16384
+	stack_top:
+
 
 /* Defining basic initialization */
 .section .text
@@ -26,11 +27,9 @@ stack_top:
 _start:
 	leal stack_top, %esp
 
+	/* Enetering kernel */
 	call _init
-
-	/* Calling the kernel */
-	call kmain
-
+	call kmain /* kmain() alredy performs initializations (GDT, tty, etc) */
 	call _fini
 	/* Hanging forever */
 hang:
