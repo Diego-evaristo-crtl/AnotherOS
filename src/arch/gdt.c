@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include "gdt.h"
 
 #define GDT_SIZE	3
 
@@ -20,7 +21,6 @@ struct gdt_entry {
 } __attribute__((packed));
 
 extern void __load_gdt(struct gdt_entry *entry) __attribute__((nothrow, cdecl));
-void gdt_init(void) __attribute__((nothrow));
 
 static struct gdt __GDT[GDT_SIZE] = {
 	[0] = {0},

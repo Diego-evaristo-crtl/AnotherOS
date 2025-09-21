@@ -12,7 +12,8 @@ CRTBEGIN_OBJ=$(shell $(CC) $(CFLAGS) --print-file-name=crtbegin.o)
 CRTEND_OBJ=$(shell $(CC) $(CFLAGS) --print-file-name=crtend.o)
 
 # Object files
-OBJS = boot.o gdts.o gdt.o math.o tty.o serial.o kernel.o
+KOBJS = boot.o gdts.o gdt.o math.o tty.o serial.o
+OBJS = $(KOBJS) kernel.o
 
 LINK_ALL = crti.o $(CRTBEGIN_OBJ) $(OBJS) crtn.o $(CRTEND_OBJ)
 
@@ -39,12 +40,12 @@ boot.o : $(SRC)/kernel/boot.s
 	$(AS) $(ASFLAGS) $(SRC)/kernel/boot.s -o boot.o
 
 # Defines __load_gdt() assembly routine
-gdts.o : $(SRC)/kernel/gdt.s
-	$(AS) $(ASFLSGS) $(SRC)/kernel/gdt.s -o gdts.o
+gdts.o : $(SRC)/arch/gdt.s
+	$(AS) $(ASFLSGS) $(SRC)/arch/gdt.s -o gdts.o
 
 # Defines init_gdt() C routine
-gdt.o : $(SRC)/kernel/gdt.c
-	$(CC) $(CFLAGS) -c $(SRC)/kernel/gdt.c -o gdt.o
+gdt.o : $(SRC)/arch/gdt.c
+	$(CC) $(CFLAGS) -c $(SRC)/arch/gdt.c -o gdt.o
 
 # Math functions to be used by other pieces of code
 math.o : $(SRC)/libk/math.c $(INCLUDE)/math.h
@@ -59,7 +60,7 @@ serial.o : $(SRC)/drivers/serial.c $(INCLUDE)/serial.h math.o $(INCLUDE)/kdef.h
 	$(CC) $(CFLAGS) -c $(SRC)/drivers/serial.c -o serial.o
 
 # Builds the kernel, this file contains kmain(), which is called by boot.o
-kernel.o : $(SRC)/kernel/kernel.c $(INCLUDE)/tty.h tty.o boot.o $(INCLUDE)/kdef.h
+kernel.o : $(KOBJS) $(wildcard $(INCLUDE)/*)
 	$(CC) $(CFLAGS) -c $(SRC)/kernel/kernel.c -o kernel.o
 
 .PHONY : clean iso
